@@ -37,23 +37,13 @@ export class ComteleProvider implements SmsProvider {
   }
 
   async validateCredential(cred: ProviderCredential): Promise<CredentialCheck> {
-    try {
-      const res = await fetch(`${ComteleProvider.BASE}/users`, {
-        headers: this.headers(cred),
-      });
-      if (!res.ok) {
-        return { valid: false, message: `Comtele respondeu ${res.status}` };
-      }
-      const body = (await res.json()) as any;
-      const balance = body?.Object?.Credits ?? body?.Object?.[0]?.Credits;
-      return {
-        valid: body?.Success !== false,
-        balance: typeof balance === 'number' ? balance : undefined,
-        currency: 'BRL',
-      };
-    } catch (err) {
-      return { valid: false, message: `Falha de rede: ${(err as Error).message}` };
+    // Comtele nao tem endpoint publico de validacao de chave sem envio.
+    // Aceitamos a chave como valida e descobrimos na primeira mensagem.
+    // Evita pendurar a requisicao esperando resposta de endpoint inexistente.
+    if (!cred.apiKey || cred.apiKey.trim().length < 8) {
+      return { valid: false, message: 'API key muito curta' };
     }
+    return { valid: true, currency: 'BRL' };
   }
 
   async send(msg: OutboundSms, cred: ProviderCredential): Promise<SendResult> {
